@@ -132,3 +132,20 @@ Upload all these files into a github repo that I will be able to open. My github
 - `performance.ipynb` containing metrics, tables, plots, and narrative
 
 - `README.md` with setup instructions and module descriptions
+
+## Development Setup
+
+1. Clone the repo
+   ```bash
+   git clone https://github.com/syadav-chi/A1-CSV-Based-Algorithmic-Trading-Backtester
+   cd A1-CSV-Based-Algorithmic-Trading-Backtester
+
+2. Create a virtual environment
+    ```bash
+    python3 -m venv venv
+    source venv/bin/activate   # Mac/Linux
+    venv\Scripts\activate      # Windows
+
+3. Install dependencies
+    ```bash
+    pip install -r requirements.txt
