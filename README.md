@@ -147,4 +147,5 @@ conda create --name venv python=3.9.6
 conda activate venv
 
 4. Install dependencies from requirements.txt using pip inside the conda environment
-pip install -r requirements.txt
+    ```bash
+    pip install -r requirements.txt
