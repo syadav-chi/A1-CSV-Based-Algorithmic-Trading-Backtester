@@ -41,3 +41,6 @@ class BackTestContainers:
 #TODO: Implement open_positions holdings
 
 #TODO: Implement the actual execution engine to run through the lists
+class ExecutionEngine:
+    def __init__(self) -> None:
+        pass

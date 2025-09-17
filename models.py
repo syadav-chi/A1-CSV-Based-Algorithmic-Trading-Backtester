@@ -10,6 +10,10 @@ class MarketDataPoint:
     symbol: str
     price: float
 
+# Exceptions
+class OrderError(Exception): pass
+class ExecutionError(Exception): pass
+
 # Mutable order class
 class Order:
     def __init__(self, symbol: str, quantity: int, price: float):
@@ -17,5 +21,3 @@ class Order:
         self.quantity = quantity
         self.price = price
         self.status = "NEW"
-
-    
