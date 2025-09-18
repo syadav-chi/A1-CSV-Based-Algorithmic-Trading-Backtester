@@ -1,6 +1,7 @@
 #engine.py
 
 from data_generator import MarketDataPoint
+from strategies import moving_average_crossover, momentum, Strategy
 
 """
 This class is purely for the containers for task 4, we can later add execution
@@ -38,9 +39,19 @@ class BackTestContainers:
     def signals(self):
         return self._signals
 
+
 #TODO: Implement open_positions holdings
 
 #TODO: Implement the actual execution engine to run through the lists
-class ExecutionEngine:
-    def __init__(self) -> None:
-        pass
+class ExecutionEngine(BackTestContainers):
+    def __init__(strategy: Strategy) -> None:
+        super().__init__()
+        self._strategy = strategy
+        
+    def get_signal(self) -> None:
+        '''
+        Populates self._signals
+        '''
+        self.clear_signals(self)
+        super.
+        

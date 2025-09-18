@@ -17,6 +17,8 @@ class ExecutionError(Exception): pass
 # Mutable order class
 class Order:
     def __init__(self, symbol: str, quantity: int, price: float):
+        if quantity <= 0:
+            raise OrderError("Quantity must be greater than 0")
         self.symbol = symbol
         self.quantity = quantity
         self.price = price
