@@ -41,7 +41,7 @@ Design and implement a modular Python backtester that reads pre-generated market
 
     - Create an abstract base class:
 
-        ```
+        ```python
         from abc import ABC, abstractmethod
 
         class Strategy(ABC):
@@ -64,7 +64,7 @@ Design and implement a modular Python backtester that reads pre-generated market
 5. Exception Handling
 
     - Define custom exceptions:
-        ```
+        ```python
         class OrderError(Exception): pass
         class ExecutionError(Exception): pass
         ```

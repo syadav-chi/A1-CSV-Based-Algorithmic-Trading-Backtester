@@ -2,17 +2,18 @@
 
 from data_generator import MarketDataPoint
 
-"""
-This class is purely for the containers for task 4, we can later add execution
-"""
+
 class BackTestContainers:
+    """
+    This class is purely for the containers for task 4, we can later add execution
+    """
     def __init__(self):
         # holds MarketDataPoint
         self._ticks: list[MarketDataPoint] = []
         # list of tuples (action, symbol, qty, price)
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
-        self._open_positions: dict[str, dict[str, float]] = {}
+        self._open_positions: dict[str, dict[int, float]] = {}
 
     def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
         self._ticks = ticks
