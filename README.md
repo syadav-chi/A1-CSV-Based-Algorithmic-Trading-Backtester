@@ -180,9 +180,7 @@ A list of immutable `MarketDataPoint` objects loaded from CSV, ensuring time-ser
   - `symbol: str`
   - `quantity: int`
   - `price: float`
-  - `status: str` (default `"NEW"`, mutable after creation)
-- Demonstrated mutability:
-  - `Order.status` can be updated (e.g., `"NEW"` → `"FILLED"`).
+  - `status: str`
 - Demonstrated immutability:
   - Attempting to reassign `MarketDataPoint.price` raises an error.
 - Wrote tests in `test_models.py` using Python’s `unittest`:
