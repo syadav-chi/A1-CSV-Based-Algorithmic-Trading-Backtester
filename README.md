@@ -139,13 +139,12 @@ Upload all these files into a github repo that I will be able to open. My github
    ```bash
    git clone https://github.com/syadav-chi/A1-CSV-Based-Algorithmic-Trading-Backtester
    cd A1-CSV-Based-Algorithmic-Trading-Backtester
-
-2. Create a conda environment named "venv" with Python 3.9 (or your preferred version)
-conda create --name venv python=3.9.6
-
+2. Create a conda environment with Python 3.9 (or your preferred version)
+    ``` bash
+    conda create --name venv python=3.9.6
 3. Activate the conda environment
-conda activate venv
-
-4. Install dependencies from requirements.txt using pip inside the conda environment
+    ```bash
+    conda activate venv
+4. Install dependencies
     ```bash
     pip install -r requirements.txt
