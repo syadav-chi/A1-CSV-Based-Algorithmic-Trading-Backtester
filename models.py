@@ -12,10 +12,10 @@ class MarketDataPoint:
 
 # Mutable order class
 class Order:
-    def __init__(self, symbol: str, quantity: int, price: float):
+    def __init__(self, symbol: str, quantity: int, price: float, status: str):
         self.symbol = symbol
         self.quantity = quantity
         self.price = price
-        self.status = "NEW"
+        self.status = status
 
     

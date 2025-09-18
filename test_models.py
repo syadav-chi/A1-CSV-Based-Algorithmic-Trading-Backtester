@@ -13,12 +13,12 @@ class TestModels(unittest.TestCase):
             tick.price = 200.0
 
     def test_order_mutable(self):
-        order = Order("AAPL", 10, 150.0)
+        order = Order("AAPL", 10, 150.0, "BUY")
         # Status is initially NEW
-        self.assertEqual(order.status, "NEW")
+        self.assertEqual(order.status, "BUY")
         # Mutating status works
-        order.status = "FILLED"
-        self.assertEqual(order.status, "FILLED")
+        order.status = "SELL"
+        self.assertEqual(order.status, "SELL")
 
 if __name__ == "__main__":
     unittest.main()

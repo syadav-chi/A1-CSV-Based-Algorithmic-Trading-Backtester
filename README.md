@@ -154,7 +154,43 @@ Upload all these files into a github repo that I will be able to open. My github
     ```
 ## Task Development
 ### Task 1 $\rightarrow$ Sankalp
+**Objective:** Parse CSV data into immutable dataclass instances.  
+
+**Implementation Steps:**
+- Defined a frozen `MarketDataPoint` dataclass with attributes:
+  - `timestamp: datetime`
+  - `symbol: str`
+  - `price: float`
+- Implemented `load_market_data(filename: str)` in `data_loader.py`:
+  - Reads `market_data.csv` using Python’s built-in `csv` module.
+  - Converts each row into a `MarketDataPoint` instance.
+  - Returns a list of immutable market data points.
+- Verified immutability by attempting to update `price`, which raises an exception.
+
+**Outcome:**  
+A list of immutable `MarketDataPoint` objects loaded from CSV, ensuring time-series integrity.
+
+---
+
 ### Task 2 $\rightarrow$ Sankalp
+**Objective:** Distinguish immutable vs mutable behavior by implementing order management.  
+
+**Implementation Steps:**
+- Created a mutable `Order` class in `models.py` with attributes:
+  - `symbol: str`
+  - `quantity: int`
+  - `price: float`
+  - `status: str` (default `"NEW"`, mutable after creation)
+- Demonstrated mutability:
+  - `Order.status` can be updated (e.g., `"NEW"` → `"FILLED"`).
+- Demonstrated immutability:
+  - Attempting to reassign `MarketDataPoint.price` raises an error.
+- Wrote tests in `test_models.py` using Python’s `unittest`:
+  - `assertRaises` confirms `MarketDataPoint` cannot be changed.
+  - `assertEqual` confirms `Order` can be updated.
+
+**Outcome:**  
+Clear distinction established: `MarketDataPoint` is immutable (data integrity), while `Order` is mutable (needed for order lifecycle management).
 ### Task 3 $\rightarrow$ Sparsh
 ### Task 4 $\rightarrow$ Christo
 ### Task 5 $\rightarrow$ *TBD*
