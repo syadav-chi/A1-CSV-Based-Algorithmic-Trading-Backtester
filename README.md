@@ -152,3 +152,11 @@ Upload all these files into a github repo that I will be able to open. My github
     ```bash
     pip install -r requirements.txt
     ```
+## Task Development
+### Task 1 $\rightarrow$ Sankalp
+### Task 2 $\rightarrow$ Sankalp
+### Task 3 $\rightarrow$ Sparsh
+### Task 4 $\rightarrow$ Christo
+### Task 5 $\rightarrow$ *TBD*
+### Task 6 $\rightarrow$ *TBD*
+### Task 7 $\rightarrow$ *TBD*
