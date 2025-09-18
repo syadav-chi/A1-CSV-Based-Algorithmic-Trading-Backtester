@@ -11,7 +11,7 @@ class Strategy(ABC):
 
 class moving_average_crossover(Strategy):
     def __init__(self,long_term_window = 50, short_term_window = 20, threshold = 0.01):
-        self.__ = long_term_window
+        self.__long_term_window = long_term_window
         self.__short_term_window = short_term_window
         self.__threshold = threshold
 
