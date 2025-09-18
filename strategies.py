@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 import pandas as pd
-from data_loader import load_market_data,MarketDataPoint
+from data_loader import load_market_data, MarketDataPoint
 
 
 class Strategy(ABC):
@@ -11,7 +11,7 @@ class Strategy(ABC):
 
 class moving_average_crossover(Strategy):
     def __init__(self,long_term_window = 50, short_term_window = 20, threshold = 0.01):
-        self.__long_term_window = long_term_window
+        self.__ = long_term_window
         self.__short_term_window = short_term_window
         self.__threshold = threshold
 
@@ -19,8 +19,8 @@ class moving_average_crossover(Strategy):
         data = load_market_data('market_data.csv')
         df = pd.DataFrame([{"timestamp": d.timestamp, "symbol": d.symbol, "price": d.price} for d in data])
         df.set_index("timestamp", inplace=True)
-        df["short_ma"] = df["price"].rolling(window=self.__long_term_window).mean()
-        df["long_ma"] = df["price"].rolling(window=self.__short_term_window).mean()
+        df["short_ma"] = df["price"].rolling(window=self.__short_term_window).mean()
+        df["long_ma"] = df["price"].rolling(window=self.__long_term_window).mean()
         signals = []
         for ts, row in df.iterrows():
             if row["short_ma"] > row["long_ma"] *(1 + self.__threshold):

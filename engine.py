@@ -1,6 +1,7 @@
 #engine.py
 
 from data_generator import MarketDataPoint
+from models import ExecutionError
 
 
 class BackTestContainers:
