@@ -100,11 +100,13 @@ class ExecutionEngine(BackTestContainers):
         Populates self._signals
         '''
         self.clear_signals(self)
+        super().get_signal()
 
     def run_backtest(self):
         cash = CASH_INITIAL
         for i, _ in enumerate(self._ticks):
             if self._signals[i][2] == "BUY" or self._signals[i][2] == "SELL":
+                print(f"Bought or Sold {ORDER_SIZE} {self._signals[i][1]} at {self._ticks[i][2]}")
                 order = Order(self._signals[i][1], ORDER_SIZE, self._ticks[i][2], self._signals[i][2])
                 cash -= order.quantity * order.price * dir_dict[self._signals[i][2]]
                 self.add_position(order)
