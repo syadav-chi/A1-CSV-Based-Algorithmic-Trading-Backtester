@@ -1,8 +1,11 @@
 #engine.py
 
 from data_generator import MarketDataPoint
-from models import ExecutionError
+from models import ExecutionError, Order
+from strategies import moving_average_crossover, momentum, Strategy
 
+ORDER_SIZE = 100
+CASH_INITIAL = 1000000
 
 class BackTestContainers:
     """
@@ -14,7 +17,7 @@ class BackTestContainers:
         # list of tuples (action, symbol, qty, price)
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
-        self._open_positions: dict[str, dict[int, float]] = {}
+        self._open_positions: dict[str, dict[str, float]] = {}
 
     def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
         self._ticks = ticks
@@ -40,6 +43,70 @@ class BackTestContainers:
     def signals(self):
         return self._signals
 
+    def add_position(self, order: Order):
+        # Add new position if not in dict
+        if order.symbol not in self._open_positions:
+            self._open_positions[order.symbol] = {"quantity": 0, "price": 0.0}
+
+        if order.status == "BUY":
+            # Check if short to long
+            if -order.quantity <= self._open_positions[order.symbol]["quantity"]:
+                remainder = order.quantity + self._open_positions[order.symbol]["quantity"]
+                #Update quantity & avg. Price
+                self._open_positions[order.symbol]["quantity"] = remainder
+                self._open_positions[order.symbol]["price"] = order.price
+            else:
+                #Update quantity & Avg. Price
+                total_cost = self._open_positions[order.symbol]["price"] * self._open_positions[order.symbol]["quantity"] + order.price * order.quantity
+                self._open_positions[order.symbol]["quantity"] += order.quantity
+                self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
+
+        elif order.status == "SELL":
+            #Check if long to short
+            if order.quantity >= self._open_positions[order.symbol]["quantity"]:
+                remainder = self._open_positions[order.symbol]["quantity"] - order.quantity
+                #Update quantity & Avg. Price
+                self._open_positions[order.symbol]["quantity"] = remainder
+                self._open_positions[order.symbol]["price"] = order.price
+            else:
+                #Update quantity & Avg. Price
+                total_cost = self._open_positions[order.symbol]["price"] * self._open_positions[order.symbol]["quantity"] - order.price * order.quantity
+                self._open_positions[order.symbol]["quantity"] -= order.quantity
+                self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
+
+        # Close position if quantity is 0.
+        elif self._open_positions[order.symbol]["quantity"] == 0:
+            del self._open_positions[order.symbol]
+
+dir_dict = {
+    "BUY": 1,
+    "SELL": 0,
+    "HOLD": -1
+}
+
 #TODO: Implement open_positions holdings
 
 #TODO: Implement the actual execution engine to run through the lists
+class ExecutionEngine(BackTestContainers):
+    def __init__(self, strategy: Strategy) -> None:
+        super().__init__()
+        self._strategy = strategy
+
+    def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
+        super().load_ticks(ticks)
+        
+    def get_signal(self) -> None:
+        '''
+        Populates self._signals
+        '''
+        self.clear_signals(self)
+
+    def run_backtest(self):
+        cash = CASH_INITIAL
+        for i, _ in enumerate(self._ticks):
+            if self._signals[i][2] == "BUY" or self._signals[i][2] == "SELL":
+                order = Order(self._signals[i][1], ORDER_SIZE, self._ticks[i][2], self._signals[i][2])
+                cash -= order.quantity * order.price * dir_dict[self._signals[i][2]]
+                self.add_position(order)
+        return cash
+        
