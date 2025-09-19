@@ -1,5 +1,4 @@
 # data_loader.py
-
 import csv
 import datetime
 from dataclasses import dataclass
