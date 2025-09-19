@@ -1,8 +1,8 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 import pandas as pd
-from data_loader import load_market_data, MarketDataPoint
-
+from data_loader import MarketDataPoint
+from config import Config
 
 class Strategy(ABC):
     @abstractmethod
@@ -10,47 +10,57 @@ class Strategy(ABC):
         pass
 
 class moving_average_crossover(Strategy):
-    def __init__(self,long_term_window = 50, short_term_window = 20, threshold = 0.01):
-        self.__long_term_window = long_term_window
-        self.__short_term_window = short_term_window
-        self.__threshold = threshold
+    def __init__(self, short_term_window: int = Config.MA_SHORT_TERM_WINDOW, long_term_window: int = Config.MA_LONG_TERM_WINDOW, threshold: float = Config.MA_THRESHOLD):
+        self._short_term_window = short_term_window
+        self._long_term_window = long_term_window
+        self._threshold = threshold
+        self._history: dict[str, list[float]] = {}  # store prices per symbol
 
-    def generate_signals(self) -> list[tuple[datetime, str, str]]:
-        data = load_market_data('market_data.csv')
-        df = pd.DataFrame([{"timestamp": d.timestamp, "symbol": d.symbol, "price": d.price} for d in data])
-        df.set_index("timestamp", inplace=True)
-        df["short_ma"] = df["price"].rolling(window=self.__short_term_window).mean()
-        df["long_ma"] = df["price"].rolling(window=self.__long_term_window).mean()
-        signals = []
-        for ts, row in df.iterrows():
-            if row["short_ma"] > row["long_ma"] *(1 + self.__threshold):
-                signals.append((ts, row["symbol"], "BUY"))
-            elif row["short_ma"]*(1 + self.__threshold) < row["long_ma"]:
-                signals.append((ts, row["symbol"], "SELL"))
-            else:
-                signals.append((ts, row["symbol"], "HOLD"))
-        return signals
+    def generate_signals(self, tick: MarketDataPoint) -> list[tuple[datetime, str, str]]:
+        if tick.symbol not in self._history:
+            self._history[tick.symbol] = []
+        self._history[tick.symbol].append(tick.price)
+        prices = self._history[tick.symbol]
 
+        short_ma = sum(prices[-self._short_term_window:]) / min(len(prices), self._short_term_window)
+        long_ma = sum(prices[-self._long_term_window:]) / min(len(prices), self._long_term_window)
 
+        if short_ma > long_ma * (1 + self._threshold):
+            signal = "BUY"
+        elif short_ma * (1 + self._threshold) < long_ma:
+            signal = "SELL"
+        else:
+            signal = "HOLD"
+
+        return [(tick.timestamp, tick.symbol, signal)]
 
 class momentum(Strategy):
-    def __init__(self,lookback = 10):
-        self.__lookback = lookback
+    def __init__(self, lookback: int = Config.MOMENTUM_LOOKBACK):
+        self._lookback = lookback
+        self._history: dict[str, list[MarketDataPoint]] = {}
 
-    def generate_signals(self) -> list:
-        data = load_market_data('market_data.csv')
+    def generate_signals(self, tick: MarketDataPoint) -> list[tuple[datetime, str, str]]:
+        if tick.symbol not in self._history:
+            self._history[tick.symbol] = []
+        self._history[tick.symbol].append(tick)
+        symbol_history = self._history[tick.symbol]
 
-        signals = []
-        for i in range(self.__lookback, len(data)):
-            current = data[i]
-            past = data[i - self.__lookback]
+        if len(symbol_history) <= self._lookback:
+            return [(tick.timestamp, tick.symbol, "HOLD")]
 
-            if current.price > past.price:
-                signals.append((current.timestamp, current.symbol, "BUY"))
-            elif current.price < past.price:
-                signals.append((current.timestamp, current.symbol, "SELL"))
-            else:
-                signals.append((current.timestamp, current.symbol, "HOLD"))
-        return signals
+        past = symbol_history[-self._lookback - 1]
+        current = tick
 
-         
+        if current.price > past.price:
+            signal = "BUY"
+        elif current.price < past.price:
+            signal = "SELL"
+        else:
+            signal = "HOLD"
+
+        return [(current.timestamp, current.symbol, signal)]
+
+
+
+
+

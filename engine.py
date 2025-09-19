@@ -1,12 +1,13 @@
 #engine.py
-
+from config import Config
 from data_generator import MarketDataPoint
+from data_loader import load_market_data, MarketDataPoint
 from models import ExecutionError, Order
 from strategies import moving_average_crossover, momentum, Strategy
+import logging
 
-ORDER_SIZE = 100
-CASH_INITIAL = 1000000
-
+# saving the logging info to a file
+logging.basicConfig(filename='errors.log',level=logging.ERROR,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
 class BackTestContainers:
     """
     This class is purely for the containers for task 4, we can later add execution
@@ -15,6 +16,7 @@ class BackTestContainers:
         # holds MarketDataPoint
         self._ticks: list[MarketDataPoint] = []
         # list of tuples (action, symbol, qty, price)
+        """!!!!!! Do we not tell what start is generated the singals? Cause we loose the info when creating the variable like this"""
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
         self._open_positions: dict[str, dict[str, float]] = {}
@@ -32,6 +34,7 @@ class BackTestContainers:
     def clear_signals(self):
         self._signals = []
 
+    """!!!!!!!!!!!!!!!!! Where are we using this?"""
     def add_signal(self, action, symbol, qty, price):
         # tuple: (action, symbol, qty, price)
         self._signals.append((action, symbol, qty, price))
@@ -87,27 +90,47 @@ dir_dict = {
 #TODO: Implement open_positions holdings
 
 #TODO: Implement the actual execution engine to run through the lists
+
+''' Executing all the strat togethor by initializing them here and passing them as a list to the engine
+mom = momentum(lookback=5)
+ma = moving_average_crossover(short_term_window=5, long_term_window=20, threshold=0.01)
+engine = ExecutionEngine([mom, ma], "market_data.csv")
+'''
+
 class ExecutionEngine(BackTestContainers):
-    def __init__(self, strategy: Strategy) -> None:
+    def __init__(self, strategy: Strategy, data_file: str) -> None:
         super().__init__()
         self._strategy = strategy
+        self._signals: list = []
+        # Loading the Data Set here
+        self._ticks: list[MarketDataPoint] = load_market_data(data_file)
+        self._ticks.sort(key=lambda x: x.timestamp)
+        self.logger = logging.getLogger(self.__class__.__name__)
 
     def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
         super().load_ticks(ticks)
         
     def get_signal(self) -> None:
-        '''
-        Populates self._signals
-        '''
-        self.clear_signals(self)
-        super().get_signal()
+        super().clear_signals()
+        for tick in self._ticks:
+            for strategy in [self._strategy]:
+                try:
+                    signals = strategy.generate_signals(tick)
+                    super().extend_signals(signals)
+                    """!!!!!!! Need to add in the order execute strat here"""
+                except:
+                    self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+
+
+    # !!!!!!!!! Do we need this run backtets function here or should we do it in the get singals function? Cause the assignment says ""Instantiate and validate Order objects , Execute orders by updating the portfolio dictionary.""
+    # !!!!!!!!! Send the signal to Validate order and Execute order and update the portfolio dict can be done as soon as we get the signal and is generated 
 
     def run_backtest(self):
-        cash = CASH_INITIAL
+        cash = Config.CASH_INITIAL
         for i, _ in enumerate(self._ticks):
             if self._signals[i][2] == "BUY" or self._signals[i][2] == "SELL":
-                print(f"Bought or Sold {ORDER_SIZE} {self._signals[i][1]} at {self._ticks[i][2]}")
-                order = Order(self._signals[i][1], ORDER_SIZE, self._ticks[i][2], self._signals[i][2])
+                print(f"Bought or Sold {Config.ORDER_SIZE} {self._signals[i][1]} at {self._ticks[i][2]}")
+                order = Order(self._signals[i][1], Config.ORDER_SIZE, self._ticks[i][2], self._signals[i][2])   # !!!!!!!!!!!!   Also we can use tick.price instead of self._ticks[i][2] ????? 
                 cash -= order.quantity * order.price * dir_dict[self._signals[i][2]]
                 self.add_position(order)
         return cash

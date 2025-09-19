@@ -26,6 +26,9 @@ class Order:
         return (f"Order(symbol={self.symbol}, quantity={self.quantity}, "
                 f"price={self.price}, status={self.status})")
 
+
+''' !!!!!!!!!!  Create a logger for the exceptions and errors'''
+
 # Exceptions
 class OrderError(Exception):
     """Raised when an invalid order is created or modified."""
