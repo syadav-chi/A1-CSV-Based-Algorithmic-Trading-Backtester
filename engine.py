@@ -9,7 +9,7 @@ from strategies import moving_average_crossover, momentum, Strategy
 import logging
 
 # saving the logging info to a file
-logging.basicConfig(filename='errors.log',level=logging.ERROR,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
+logging.basicConfig(filename='errors.log',level=logging.INFO,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
 class BackTestContainers:
     """
     This class is purely for the containers for task 4, we can later add execution
@@ -122,12 +122,14 @@ class ExecutionEngine(BackTestContainers):
                 try:
                     signal = strategy.generate_signals(tick)
                     super().extend_signals(signal)
+                    self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
                 except:
                     self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
                 try:
                     order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
                     self.add_position(order)
                     cash -= order.quantity * order.price * Config.DIR_DICT[signal[2]]
+                    self.logger.info(f"Order executed for tick {tick} with strategy {strategy} at time {tick.timestamp}")
                 except:
                     raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
             super().add_cash(cash)
