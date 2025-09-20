@@ -22,6 +22,14 @@ class BackTestContainers:
         self._open_positions: dict[str, dict[str, float]] = {}
         self._cash: list[float] = []
 
+        # Time series for portfolio tracking
+        #note we will use _cash above as the cash series
+        self._equity_series: list[float] = []
+        self._pnl_series: list[float] = []
+        self._timestamps: list = []
+
+
+
     def add_cash(self, balance: float) -> None:
         self._cash.append(balance)
 
@@ -74,12 +82,49 @@ class BackTestContainers:
                 self._open_positions[order.symbol]["quantity"] -= order.quantity
                 self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
 
-        # Close position if quantity is 0.
+        # Close position if quantity is 0
         elif self._open_positions[order.symbol]["quantity"] == 0:
             del self._open_positions[order.symbol]
 
     def get_positions(self):
         return self._open_positions
+
+    def record_mark_to_market(self, tick) -> None:
+        """
+        Compute equity (cash + marked-to-market positions) and PnL,
+        and record them with timestamp.
+        """
+        # Value open positions at this tick's price
+        equity_positions = 0.0
+        if tick.symbol in self._open_positions:
+            pos = self._open_positions[tick.symbol]
+            equity_positions = pos["quantity"] * tick.price
+
+        cash = self._cash[-1] if self._cash else 0.0
+        total_equity = cash + equity_positions
+
+        # Baseline equity is first value
+        base = total_equity if not self._equity_series else self._equity_series[0]
+        pnl = total_equity - base
+
+        # Record
+        self._timestamps.append(tick.timestamp)
+        self._equity_series.append(total_equity)
+        self._pnl_series.append(pnl)
+
+    # --- Getters ---
+    def get_cash_series(self) -> list[float]:
+        return self._cash
+
+    def get_equity_series(self) -> list[float]:
+        return self._equity_series
+
+    def get_pnl_series(self) -> list[float]:
+        return self._pnl_series
+
+    def get_timestamps(self) -> list:
+        return self._timestamps
+
 
 
 ''' Executing all the strat togethor by initializing them here and passing them as a list to the engine
@@ -126,6 +171,10 @@ class ExecutionEngine(BackTestContainers):
                 except:
                     raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
             super().add_cash(cash)
+
+            # Record portfolio state for this tick
+            self.record_mark_to_market(tick)
+
             
 
 
