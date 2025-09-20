@@ -1,0 +1,1 @@
+2025-09-19 21:24:15,288 ExecutionEngine ERROR: Error generating signals and filling in order for tick MarketDataPoint(timestamp=datetime.datetime(2025, 9, 18, 19, 26, 51, 658192), symbol='AAPL', price=156.86) with strategy [<strategies.momentum object at 0x1128bf890>, <strategies.moving_average_crossover object at 0x1120311c0>] at time 2025-09-18 19:26:51.658192
