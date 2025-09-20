@@ -192,5 +192,10 @@ Clear distinction established: `MarketDataPoint` is immutable (data integrity), 
 ### Task 3 $\rightarrow$ Sparsh
 ### Task 4 $\rightarrow$ Christo
 ### Task 5 $\rightarrow$ *TBD*
-### Task 6 $\rightarrow$ *TBD*
+
+### Task 6 $\rightarrow$ Max
+** Implement working execution engine **
+
+**Implementation Steps**
+Working on it
 ### Task 7 $\rightarrow$ *TBD*

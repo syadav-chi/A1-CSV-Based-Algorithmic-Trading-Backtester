@@ -1,6 +1,5 @@
 #engine.py
-from signal import Signals
-from unittest import signals
+
 from config import Config
 from data_generator import MarketDataPoint
 from data_loader import load_market_data, MarketDataPoint
@@ -28,6 +27,9 @@ class BackTestContainers:
 
     def get_cash(self) -> float:
         return self._cash[-1]
+
+    def append_tick(self, tick):
+        self._ticks.append(tick)
 
     def ticks(self):
         return self._ticks
@@ -87,23 +89,27 @@ engine = ExecutionEngine([mom, ma], "market_data.csv")
 '''
 
 class ExecutionEngine(BackTestContainers):
-    def __init__(self, strategy: list[Strategy], data_file: str) -> None:
+    def __init__(self, strategies: list[Strategy], data_file: str) -> None:
         super().__init__()
-        self._strategy = strategy
+        self._strategies = strategies
         # Loading the Data Set here
         self._ticks: list[MarketDataPoint] = load_market_data(data_file)
         self._ticks.sort(key=lambda x: x.timestamp)
+        self._pos_list = []
         self.logger = logging.getLogger(self.__class__.__name__)
         
     def get_positions(self):
         return super().get_positions()
+
+    def add_pos_list(self, pos_list):
+        self._pos_list.append(pos_list)
 
     def get_signal_exe(self) -> None:
         super().clear_signals()
         super().add_cash(Config.CASH_INITIAL)
         cash = super().get_cash()
         for tick in self._ticks:
-            for strategy in self._strategy:
+            for strategy in self._strategies:
                 try:
                     signal = strategy.generate_signals(tick)
                     super().extend_signals(signal)
@@ -113,6 +119,8 @@ class ExecutionEngine(BackTestContainers):
                 try:
                     order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
                     self.add_position(order)
+                    current_pos = self.get_positions()
+                    self.add_pos_list(current_pos)
                     cash -= order.quantity * order.price * Config.DIR_DICT[signal[2]]
                     self.logger.info(f"Order executed for tick {tick} with strategy {strategy} at time {tick.timestamp}")
                 except:
