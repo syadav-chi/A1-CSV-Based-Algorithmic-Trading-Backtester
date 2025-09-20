@@ -7,9 +7,11 @@ from data_loader import load_market_data, MarketDataPoint
 from models import ExecutionError, Order
 from strategies import moving_average_crossover, momentum, Strategy
 import logging
+from models import ExecutionError
+
 
 # saving the logging info to a file
-logging.basicConfig(filename='errors.log',level=logging.INFO,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
+logging.basicConfig(filename='logger.log',level=logging.INFO,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
 class BackTestContainers:
     """
     This class is purely for the containers for task 4, we can later add execution
@@ -22,12 +24,12 @@ class BackTestContainers:
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
         self._open_positions: dict[str, dict[str, float]] = {}
-        self._cash: list[int] = []
+        self._cash: list[float] = []
 
-    def add_cash(self, balance: int) -> None:
+    def add_cash(self, balance: float) -> None:
         self._cash.append(balance)
 
-    def get_cash(self) -> int:
+    def get_cash(self) -> float:
         return self._cash[-1]
 
 
@@ -64,7 +66,7 @@ class BackTestContainers:
                 remainder = order.quantity + self._open_positions[order.symbol]["quantity"]
                 #Update quantity & avg. Price
                 self._open_positions[order.symbol]["quantity"] = remainder
-                self._open_positions[order.symbol]["price"] = order.price
+                self._open_positions[order.symbol]["price"] = order.price 
             else:
                 #Update quantity & Avg. Price
                 total_cost = self._open_positions[order.symbol]["price"] * self._open_positions[order.symbol]["quantity"] + order.price * order.quantity
@@ -102,7 +104,7 @@ engine = ExecutionEngine([mom, ma], "market_data.csv")
 '''
 
 class ExecutionEngine(BackTestContainers):
-    def __init__(self, strategy: Strategy, data_file: str) -> None:
+    def __init__(self, strategy: list[Strategy], data_file: str) -> None:
         super().__init__()
         self._strategy = strategy
         # Loading the Data Set here
@@ -118,13 +120,14 @@ class ExecutionEngine(BackTestContainers):
         super().add_cash(Config.CASH_INITIAL)
         cash = super().get_cash()
         for tick in self._ticks:
-            for strategy in [self._strategy]:
-                try:
-                    signal = strategy.generate_signals(tick)
-                    super().extend_signals(signal)
-                    self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
-                except:
-                    self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+            print(tick)
+            for strategy in self._strategy:
+                # try:
+                signal = strategy.generate_signals(tick)
+                super().extend_signals(signal)
+                self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+                # except:
+                #     self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
                 try:
                     order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
                     self.add_position(order)
@@ -138,13 +141,13 @@ class ExecutionEngine(BackTestContainers):
     # !!!!!!!!! Do we need this run backtets function here or should we do it in the get singals function? Cause the assignment says ""Instantiate and validate Order objects , Execute orders by updating the portfolio dictionary.""
     # !!!!!!!!! Send the signal to Validate order and Execute order and update the portfolio dict can be done as soon as we get the signal and is generated 
 
-    def run_backtest(self):
-        cash = Config.CASH_INITIAL
-        for i, _ in enumerate(self._ticks):
-            if self._signals[i][2] == "BUY" or self._signals[i][2] == "SELL":
-                print(f"Bought or Sold {Config.ORDER_SIZE} {self._signals[i][1]} at {self._ticks[i][2]}")
-                order = Order(self._signals[i][1], Config.ORDER_SIZE, self._ticks[i][2], self._signals[i][2])   # !!!!!!!!!!!!   Also we can use tick.price instead of self._ticks[i][2] ????? 
-                cash -= order.quantity * order.price * dir_dict[self._signals[i][2]]
-                self.add_position(order)
-        return cash
+    # def run_backtest(self):
+    #     cash = Config.CASH_INITIAL
+    #     for i, _ in enumerate(self._ticks):
+    #         if self._signals[i][2] == "BUY" or self._signals[i][2] == "SELL":
+    #             print(f"Bought or Sold {Config.ORDER_SIZE} {self._signals[i][1]} at {self._ticks[i][2]}")
+    #             order = Order(self._signals[i][1], Config.ORDER_SIZE, self._ticks[i][2], self._signals[i][2])   # !!!!!!!!!!!!   Also we can use tick.price instead of self._ticks[i][2] ????? 
+    #             cash -= order.quantity * order.price * dir_dict[self._signals[i][2]]
+    #             self.add_position(order)
+    #     return cash
         
