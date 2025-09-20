@@ -16,7 +16,7 @@ class moving_average_crossover(Strategy):
         self._threshold = threshold
         self._history: dict[str, list[float]] = {}  # store prices per symbol
 
-    def generate_signals(self, tick: MarketDataPoint) -> tuple(datetime, str, str):
+    def generate_signals(self, tick: MarketDataPoint) -> tuple[datetime, str, str]:
         if tick.symbol not in self._history:
             self._history[tick.symbol] = []
         self._history[tick.symbol].append(tick.price)
@@ -39,7 +39,7 @@ class momentum(Strategy):
         self._lookback = lookback
         self._history: dict[str, list[MarketDataPoint]] = {}
 
-    def generate_signals(self, tick: MarketDataPoint) -> tuple(datetime, str, str):
+    def generate_signals(self, tick: MarketDataPoint) -> tuple[datetime, str, str]:
         if tick.symbol not in self._history:
             self._history[tick.symbol] = []
         self._history[tick.symbol].append(tick)

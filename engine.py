@@ -22,13 +22,14 @@ class BackTestContainers:
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
         self._open_positions: dict[str, dict[str, float]] = {}
-        self._free_cash: list[int] = []
+        self._cash: list[int] = []
 
     def add_cash(self, balance: int) -> None:
         self._cash.append(balance)
 
-    def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
-        self._ticks = ticks
+    def get_cash(self) -> int:
+        return self._cash[-1]
+
 
     def append_tick(self, tick):
         self._ticks.append(tick)
@@ -87,11 +88,8 @@ class BackTestContainers:
         elif self._open_positions[order.symbol]["quantity"] == 0:
             del self._open_positions[order.symbol]
 
-dir_dict = {
-    "BUY": 1,
-    "SELL": 0,
-    "HOLD": -1
-}
+    def get_positions(self):
+        return self._open_positions
 
 #TODO: Implement open_positions holdings
 
@@ -107,18 +105,18 @@ class ExecutionEngine(BackTestContainers):
     def __init__(self, strategy: Strategy, data_file: str) -> None:
         super().__init__()
         self._strategy = strategy
-        self._signals: list = []
         # Loading the Data Set here
         self._ticks: list[MarketDataPoint] = load_market_data(data_file)
         self._ticks.sort(key=lambda x: x.timestamp)
         self.logger = logging.getLogger(self.__class__.__name__)
-
-    def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
-        super().load_ticks(ticks)
         
+    def get_positions(self):
+        return super().get_positions()
+
     def get_signal_exe(self) -> None:
         super().clear_signals()
-        cash = Config.CASH_INITIAL
+        super().add_cash(Config.CASH_INITIAL)
+        cash = super().get_cash()
         for tick in self._ticks:
             for strategy in [self._strategy]:
                 try:
@@ -129,8 +127,10 @@ class ExecutionEngine(BackTestContainers):
                 try:
                     order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
                     self.add_position(order)
+                    cash -= order.quantity * order.price * Config.DIR_DICT[signal[2]]
                 except:
                     raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
+            super().add_cash(cash)
             
 
     # !!!!!!!!! Do we need this run backtets function here or should we do it in the get singals function? Cause the assignment says ""Instantiate and validate Order objects , Execute orders by updating the portfolio dictionary.""
