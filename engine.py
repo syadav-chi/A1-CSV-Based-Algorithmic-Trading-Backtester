@@ -83,7 +83,7 @@ class BackTestContainers:
                 self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
 
         # Close position if quantity is 0
-        elif self._open_positions[order.symbol]["quantity"] == 0:
+        if self._open_positions[order.symbol]["quantity"] == 0:
             del self._open_positions[order.symbol]
 
     def get_positions(self):
