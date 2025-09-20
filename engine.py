@@ -1,4 +1,6 @@
 #engine.py
+from signal import Signals
+from unittest import signals
 from config import Config
 from data_generator import MarketDataPoint
 from data_loader import load_market_data, MarketDataPoint
@@ -20,6 +22,10 @@ class BackTestContainers:
         self._signals: list[tuple] = []
         # dict of dicts: ticker mapped to {quantity : , price: }
         self._open_positions: dict[str, dict[str, float]] = {}
+        self._free_cash: list[int] = []
+
+    def add_cash(self, balance: int) -> None:
+        self._cash.append(balance)
 
     def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
         self._ticks = ticks
@@ -110,17 +116,22 @@ class ExecutionEngine(BackTestContainers):
     def load_ticks(self, ticks: list[MarketDataPoint]) -> None:
         super().load_ticks(ticks)
         
-    def get_signal(self) -> None:
+    def get_signal_exe(self) -> None:
         super().clear_signals()
+        cash = Config.CASH_INITIAL
         for tick in self._ticks:
             for strategy in [self._strategy]:
                 try:
-                    signals = strategy.generate_signals(tick)
-                    super().extend_signals(signals)
-                    """!!!!!!! Need to add in the order execute strat here"""
+                    signal = strategy.generate_signals(tick)
+                    super().extend_signals(signal)
                 except:
                     self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
-
+                try:
+                    order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
+                    self.add_position(order)
+                except:
+                    raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
+            
 
     # !!!!!!!!! Do we need this run backtets function here or should we do it in the get singals function? Cause the assignment says ""Instantiate and validate Order objects , Execute orders by updating the portfolio dictionary.""
     # !!!!!!!!! Send the signal to Validate order and Execute order and update the portfolio dict can be done as soon as we get the signal and is generated 

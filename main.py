@@ -15,6 +15,7 @@ if __name__ == "__main__":
     strategy = momentum()
     backtester = ExecutionEngine(strategy)
     backtester.load_ticks(market_data)
+    backtester.get_signal
     
     print(backtester.run_backtest())
     
