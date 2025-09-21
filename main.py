@@ -39,7 +39,7 @@ if __name__ == "__main__":
         print(f"first: t={ts[0]} pnl={pnl[0]:.2f} equity={equ[0]:.2f} cash={cash[0]:.2f}")
         print(f"last:  t={ts[-1]} pnl={pnl[-1]:.2f} equity={equ[-1]:.2f} cash={cash[-1]:.2f}")
 
-    # -------- Plot 1: PnL over time --------
+     # -------- Plot 1: PnL over time --------
     fig1 = plt.figure()
     ax1 = plt.gca()
     ax1.plot(ts, pnl, linewidth=1.5)

@@ -91,27 +91,34 @@ class BackTestContainers:
 
     def record_mark_to_market(self, tick) -> None:
         """
-        Compute equity (cash + marked-to-market positions) and PnL,
-        and record them with timestamp.
+        Equity = Σ(qty * current_price)  - just positions value
+        PnL = (Cash + Equity) - initial_capital
         """
-        # Value open positions at this tick's price
-        equity_positions = 0.0
-        if tick.symbol in self._open_positions:
-            pos = self._open_positions[tick.symbol]
-            equity_positions = pos["quantity"] * tick.price
-
         cash = self._cash[-1] if self._cash else 0.0
-        total_equity = cash + equity_positions
 
-        # Baseline equity is first value
-        base = total_equity if not self._equity_series else self._equity_series[0]
-        pnl = total_equity - base
+        positions_value = 0.0
+        for sym, pos in self._open_positions.items():
+            qty = pos["quantity"]
+            if qty == 0:
+                continue
 
-        # Record
+            # Use the tick price for the current symbol, otherwise use the position's avg price
+            if sym == tick.symbol:
+                positions_value += qty * tick.price
+            else:
+                positions_value += qty * pos["price"]
+
+        # Equity is just positions value
+        equity = positions_value
+
+        # PnL is total portfolio value minus initial capital
+        total_value = cash + positions_value
+        initial_capital = self._cash[0] if self._cash else 0.0
+        pnl = total_value - initial_capital
+
         self._timestamps.append(tick.timestamp)
-        self._equity_series.append(total_equity)
+        self._equity_series.append(equity)
         self._pnl_series.append(pnl)
-
     # --- Getters ---
     def get_cash_series(self) -> list[float]:
         return self._cash
