@@ -1,47 +1,56 @@
-#engine.py
+#engine.py (BackTestContainers corrected)
 
+import logging
 from config import Config
 from data_generator import MarketDataPoint
 from data_loader import load_market_data, MarketDataPoint
 from models import ExecutionError, Order
 from strategies import moving_average_crossover, momentum, Strategy
-import logging
-from models import ExecutionError
 
+# save logging info to a file
+logging.basicConfig(
+    filename='logger.log',
+    level=logging.INFO,
+    format='%(asctime)s %(name)s %(levelname)s: %(message)s'
+)
 
-# saving the logging info to a file
-logging.basicConfig(filename='logger.log',level=logging.INFO,format='%(asctime)s %(name)s %(levelname)s: %(message)s')
 class BackTestContainers:
     """
-    This class is purely for the containers for task 4, we can later add execution
+    Core container for backtesting:
+    - Tracks cash, positions, equity, PnL, and timestamps
+    - Handles marking positions to market
     """
+
     def __init__(self):
         self._ticks: list[MarketDataPoint] = []
         self._signals: list[tuple] = []
-        # dict of dicts: ticker mapped to {quantity : , price: }
         self._open_positions: dict[str, dict[str, float]] = {}
         self._cash: list[float] = []
 
-        # Time series for portfolio tracking
-        #note we will use _cash above as the cash series
+        # Portfolio tracking
         self._equity_series: list[float] = []
         self._pnl_series: list[float] = []
         self._timestamps: list = []
 
-
-
+    # --- Cash handling ---
     def add_cash(self, balance: float) -> None:
+        """Append a new cash balance to the series."""
         self._cash.append(balance)
 
     def get_cash(self) -> float:
         return self._cash[-1]
 
+    def get_cash_series(self) -> list[float]:
+        return self._cash
+
+    # --- Tick handling ---
     def append_tick(self, tick):
         self._ticks.append(tick)
 
     def ticks(self):
         return self._ticks
 
+    # --- Signal handling ---
     def clear_signals(self):
         self._signals = []
 
@@ -50,79 +59,66 @@ class BackTestContainers:
 
     def signals(self):
         return self._signals
+        
 
+    # --- Position handling ---
     def add_position(self, order: Order):
-        # Add new position if not in dict
+        """
+        Update open positions (long-only).
+        - BUY: increase quantity and adjust weighted avg cost.
+        - SELL: reduce quantity. If fully sold, remove the position.
+        """
         if order.symbol not in self._open_positions:
             self._open_positions[order.symbol] = {"quantity": 0, "price": 0.0}
 
+        pos = self._open_positions[order.symbol]
+        qty, avg_price = pos["quantity"], pos["price"]
+
         if order.status == "BUY":
-            # Check if short to long
-            if -order.quantity <= self._open_positions[order.symbol]["quantity"]:
-                remainder = order.quantity + self._open_positions[order.symbol]["quantity"]
-                #Update quantity & avg. Price
-                self._open_positions[order.symbol]["quantity"] = remainder
-                self._open_positions[order.symbol]["price"] = order.price 
-            else:
-                #Update quantity & Avg. Price
-                total_cost = self._open_positions[order.symbol]["price"] * self._open_positions[order.symbol]["quantity"] + order.price * order.quantity
-                self._open_positions[order.symbol]["quantity"] += order.quantity
-                self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
+            total_cost = avg_price * qty + order.price * order.quantity
+            new_qty = qty + order.quantity
+            new_avg = total_cost / new_qty if new_qty > 0 else 0.0
+            pos["quantity"] = new_qty
+            pos["price"] = new_avg
 
         elif order.status == "SELL":
-            #Check if long to short
-            if order.quantity >= self._open_positions[order.symbol]["quantity"]:
-                remainder = self._open_positions[order.symbol]["quantity"] - order.quantity
-                #Update quantity & Avg. Price
-                self._open_positions[order.symbol]["quantity"] = remainder
-                self._open_positions[order.symbol]["price"] = order.price
+            if qty == 0:
+                return  # nothing to sell
+            sell_qty = min(order.quantity, qty)   # cap at what we hold
+            new_qty = qty - sell_qty
+            if new_qty == 0:
+                del self._open_positions[order.symbol]
             else:
-                #Update quantity & Avg. Price
-                total_cost = self._open_positions[order.symbol]["price"] * self._open_positions[order.symbol]["quantity"] - order.price * order.quantity
-                self._open_positions[order.symbol]["quantity"] -= order.quantity
-                self._open_positions[order.symbol]["price"] = total_cost / self._open_positions[order.symbol]["quantity"]
-
-        # Close position if quantity is 0
-        if self._open_positions[order.symbol]["quantity"] == 0:
-            del self._open_positions[order.symbol]
+                pos["quantity"] = new_qty
+                # avg price unchanged
 
     def get_positions(self):
         return self._open_positions
 
+    # --- Portfolio valuation ---
     def record_mark_to_market(self, tick) -> None:
         """
-        Equity = Σ(qty * current_price)  - just positions value
-        PnL = (Cash + Equity) - initial_capital
+        Equity = cash + market value of open positions.
+        PnL    = Equity - Initial Capital.
         """
         cash = self._cash[-1] if self._cash else 0.0
 
+        # Always use latest tick price for valuation
         positions_value = 0.0
         for sym, pos in self._open_positions.items():
             qty = pos["quantity"]
-            if qty == 0:
-                continue
-
-            # Use the tick price for the current symbol, otherwise use the position's avg price
-            if sym == tick.symbol:
+            if qty != 0:
                 positions_value += qty * tick.price
-            else:
-                positions_value += qty * pos["price"]
 
-        # Equity is just positions value
-        equity = positions_value
-
-        # PnL is total portfolio value minus initial capital
-        total_value = cash + positions_value
+        equity = cash + positions_value
         initial_capital = self._cash[0] if self._cash else 0.0
-        pnl = total_value - initial_capital
+        pnl = equity - initial_capital
 
         self._timestamps.append(tick.timestamp)
         self._equity_series.append(equity)
         self._pnl_series.append(pnl)
-    # --- Getters ---
-    def get_cash_series(self) -> list[float]:
-        return self._cash
 
+    # --- Getters for series ---
     def get_equity_series(self) -> list[float]:
         return self._equity_series
 
@@ -158,29 +154,66 @@ class ExecutionEngine(BackTestContainers):
 
     def get_signal_exe(self) -> None:
         super().clear_signals()
-        super().add_cash(Config.CASH_INITIAL)
-        cash = super().get_cash()
+        cash = Config.CASH_INITIAL
+        super().add_cash(cash)   # initial
+
         for tick in self._ticks:
             for strategy in self._strategies:
                 try:
                     signal = strategy.generate_signals(tick)
                     super().extend_signals(signal)
-                    self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+                    self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at {tick.timestamp}")
                 except:
-                    self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+                    self.logger.error(f"Signal generation failed at {tick.timestamp}")
+                    continue
+
                 try:
                     order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
                     self.add_position(order)
-                    current_pos = self.get_positions()
-                    self.add_pos_list(current_pos)
-                    cash -= order.quantity * order.price * Config.DIR_DICT[signal[2]]
-                    self.logger.info(f"Order executed for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+
+                    if signal[2] == "BUY":
+                        cash -= order.quantity * order.price
+                    elif signal[2] == "SELL":
+                        cash += order.quantity * order.price
+
+                    self.logger.info(f"Order executed: {order.status} {order.quantity} {order.symbol} at {order.price}")
                 except:
-                    raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
+                    raise ExecutionError(f"Failed to execute {signal[1]} {signal[2]} order.")
+
+            # ✅ Only record *one* cash snapshot per tick
             super().add_cash(cash)
 
-            # Record portfolio state for this tick
+            # ✅ Mark-to-market at this tick
             self.record_mark_to_market(tick)
+    # def get_signal_exe(self) -> None:
+    #     super().clear_signals()
+    #     super().add_cash(Config.CASH_INITIAL)
+    #     cash = super().get_cash()
+    #     for tick in self._ticks:
+    #         for strategy in self._strategies:
+    #             try:
+    #                 signal = strategy.generate_signals(tick)
+    #                 super().extend_signals(signal)
+    #                 self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+    #             except:
+    #                 self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+    #             try:
+    #                 order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
+    #                 self.add_position(order)
+    #                 current_pos = self.get_positions()
+    #                 self.add_pos_list(current_pos)
+    #                 if signal[2] == "BUY":
+    #                     cash -= order.quantity * order.price
+    #                 elif signal[2] == "SELL":
+    #                     cash += order.quantity * order.price
+                    
+    #                 self.logger.info(f"Order executed for tick {tick} with strategy {strategy} at time {tick.timestamp}")
+    #             except:
+    #                 raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
+    #         super().add_cash(cash)
+
+    #         # Record portfolio state for this tick
+    #         self.record_mark_to_market(tick)
 
             
 
