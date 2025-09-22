@@ -1,32 +1,33 @@
+from matplotlib.dates import AutoDateFormatter, AutoDateLocator
 from data_generator import generate_market_csv
 from data_loader import load_market_data
 from engine import ExecutionEngine
-from strategies import momentum
+from strategies import momentum, moving_average_crossover
 import matplotlib.pyplot as plt
-from matplotlib.dates import AutoDateLocator, AutoDateFormatter
+from data_generator import generate_market_csv
+import logging
 
-ORDER_SIZE = 100
-CASH_INITIAL = 1000000
+
+logging.basicConfig(
+    filename='logger.log',
+    level=logging.INFO,
+    format='%(asctime)s %(name)s %(levelname)s: %(message)s',
+    filemode="w"
+)
+
 
 if __name__ == "__main__":
-    '''
-    # Load market data from CSV
-    market_data = load_market_data("market_data.csv")
-    print(f"Loaded {len(market_data)} ticks from market_data.csv")
-
-    # Initialize and run backtester with momentum strategy
-    strategy = momentum()
-    backtester = ExecutionEngine(strategy)
-    backtester.load_ticks(market_data)
-    backtester.get_signal
-    
-    print(backtester.run_backtest())
-    
-
-    '''
-
-    market_data = load_market_data("market_data.csv")
-    eng = ExecutionEngine([momentum()], "market_data.csv")
+    # Generate sample market data
+    generate_market_csv(
+        symbol="AAPL",
+        start_price=150.0,
+        filename="market_data.csv",
+        num_ticks=500,
+        volatility=0.02,
+        interval=0.01)
+    logger = logging.getLogger("Main")
+    logger.info("market_data.csv generated with 500 ticks.")
+    eng = ExecutionEngine([momentum(),moving_average_crossover()], "market_data.csv")
     eng.get_signal_exe()
 
     ts   = eng.get_timestamps()

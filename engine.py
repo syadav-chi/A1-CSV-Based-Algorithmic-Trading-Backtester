@@ -5,14 +5,23 @@ from config import Config
 from data_generator import MarketDataPoint
 from data_loader import load_market_data, MarketDataPoint
 from models import ExecutionError, Order
-from strategies import moving_average_crossover, momentum, Strategy
+from strategies import Strategy
 
-# save logging info to a file
+# save logging to a file
 logging.basicConfig(
     filename='logger.log',
     level=logging.INFO,
-    format='%(asctime)s %(name)s %(levelname)s: %(message)s'
+    format='%(asctime)s %(name)s %(levelname)s: %(message)s',
+    filemode="w"
 )
+
+logging.basicConfig(
+    filename='error.log',
+    level=logging.ERROR,
+    format='%(asctime)s %(name)s %(levelname)s: %(message)s',
+    filemode="w"
+)
+
 
 class BackTestContainers:
     """
@@ -55,7 +64,7 @@ class BackTestContainers:
         self._signals = []
 
     def extend_signals(self, signals):
-        self._signals.extend(signals)
+        self._signals.append(signals)
 
     def signals(self):
         return self._signals
@@ -129,13 +138,6 @@ class BackTestContainers:
         return self._timestamps
 
 
-
-''' Executing all the strat togethor by initializing them here and passing them as a list to the engine
-mom = momentum(lookback=5)
-ma = moving_average_crossover(short_term_window=5, long_term_window=20, threshold=0.01)
-engine = ExecutionEngine([mom, ma], "market_data.csv")
-'''
-
 class ExecutionEngine(BackTestContainers):
     def __init__(self, strategies: list[Strategy], data_file: str) -> None:
         super().__init__()
@@ -180,41 +182,7 @@ class ExecutionEngine(BackTestContainers):
                 except:
                     raise ExecutionError(f"Failed to execute {signal[1]} {signal[2]} order.")
 
-            # ✅ Only record *one* cash snapshot per tick
             super().add_cash(cash)
-
-            # ✅ Mark-to-market at this tick
             self.record_mark_to_market(tick)
-    # def get_signal_exe(self) -> None:
-    #     super().clear_signals()
-    #     super().add_cash(Config.CASH_INITIAL)
-    #     cash = super().get_cash()
-    #     for tick in self._ticks:
-    #         for strategy in self._strategies:
-    #             try:
-    #                 signal = strategy.generate_signals(tick)
-    #                 super().extend_signals(signal)
-    #                 self.logger.info(f"Signal generated for tick {tick} with strategy {strategy} at time {tick.timestamp}")
-    #             except:
-    #                 self.logger.error(f"Error generating signals and filling in order for tick {tick} with strategy {strategy} at time {tick.timestamp}")
-    #             try:
-    #                 order = Order(signal[1], Config.ORDER_SIZE, tick.price, signal[2])
-    #                 self.add_position(order)
-    #                 current_pos = self.get_positions()
-    #                 self.add_pos_list(current_pos)
-    #                 if signal[2] == "BUY":
-    #                     cash -= order.quantity * order.price
-    #                 elif signal[2] == "SELL":
-    #                     cash += order.quantity * order.price
-                    
-    #                 self.logger.info(f"Order executed for tick {tick} with strategy {strategy} at time {tick.timestamp}")
-    #             except:
-    #                 raise ExecutionError(f"Failed to execute your {signal[1]} {signal[2]} order.")
-    #         super().add_cash(cash)
-
-    #         # Record portfolio state for this tick
-    #         self.record_mark_to_market(tick)
-
-            
 
 
